@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tone.js Filter Sweep + Envelope + Gain</title>
+  <script src="https://unpkg.com/tone@next/build/Tone.js"></script>
+</head>
+<body style="font-family:sans-serif; display:flex; height:100vh; align-items:center; justify-content:center; background:#111; color:white;">
+  <button id="start" style="font-size:1.5em; padding:1em 2em; border:none; border-radius:10px; background:#0d6efd; color:white; cursor:pointer;">
+    Start Sweep
+  </button>
+
+  <script>
+    const button = document.getElementById("start");
+
+    button.addEventListener("click", async () => {
+      await Tone.start();
+      console.log("Audio started");
+
+      // Oscillator
+      const osc = new Tone.Oscillator({
+        type: "sawtooth",
+        frequency: "C1"
+      });
+
+      // Amplitude envelope
+      const ampEnv = new Tone.AmplitudeEnvelope({
+        attack: 0.1,
+        decay: 0.0,
+        sustain: 1.0,
+        release: 0.1
+      });
+
+      // Gain node
+      const gain = new Tone.Gain(0.5);
+
+      // Filter
+      const filter = new Tone.Filter({
+        type: "lowpass",
+        frequency: 200,
+        rolloff: -24
+      });
+
+      // Connect: osc → ampEnv → gain → filter → destination
+      osc.connect(ampEnv);
+      ampEnv.connect(gain);
+      gain.connect(filter);
+      filter.toDestination();
+
+      // Start oscillator
+      osc.start();
+
+      // Trigger envelope for 2s
+      ampEnv.triggerAttackRelease(2);
+
+      const now = Tone.now();
+
+      // Animate gain: 0.5 → 1 → 0.5
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(0.5, now);
+      gain.gain.exponentialRampToValueAtTime(1, now + 1);
+      gain.gain.exponentialRampToValueAtTime(0.5, now + 2);
+
+      // Sweep filter: up 1s, down 1s
+      filter.frequency.cancelScheduledValues(now);
+      filter.frequency.setValueAtTime(200, now);
+      filter.frequency.exponentialRampToValueAtTime(4000, now + 1);
+      filter.frequency.exponentialRampToValueAtTime(200, now + 2);
+
+      // Stop oscillator after 2s
+      osc.stop(now + 2);
+
+      // Disable button while playing
+      button.disabled = true;
+      setTimeout(() => button.disabled = false, 2000);
+    });
+  </script>
+</body>
+</html>
